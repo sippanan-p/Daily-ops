@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="DAILY OPS"/>
+<title>DAILY OPS</title>
+<style>
+  :root {
+    --bg: #070707;
+    --surface: #0d0d0d;
+    --border: #141414;
+    --text: #c8c8c0;
+    --muted: #333;
+    --dim: #1a1a1a;
+    --gold: #ffd700;
+    --red: #ff4d4d;
+    --cyan: #00e5ff;
+    --green: #4cff6e;
+    --orange: #ff8c42;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Courier New', monospace; overflow-x: hidden; }
+
+  /* TOP GRADIENT BAR */
+  .top-bar { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--gold), var(--red), var(--cyan), var(--green), var(--orange)); z-index: 100; }
+
+  /* NAV TABS */
+  .nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 100; background: #0a0a0a; border-top: 1px solid var(--border); display: flex; padding-bottom: env(safe-area-inset-bottom); }
+  .nav-btn { flex: 1; padding: 14px 8px 10px; border: none; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: opacity 0.15s; }
+  .nav-btn:active { opacity: 0.5; }
+  .nav-icon { font-size: 20px; }
+  .nav-label { font-family: 'Courier New', monospace; font-size: 8px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); transition: color 0.2s; }
+  .nav-btn.active .nav-label { color: var(--gold); }
+
+  /* PAGES */
+  .page { display: none; min-height: 100vh; padding: 52px 18px 100px; max-width: 420px; margin: 0 auto; }
+  .page.active { display: block; animation: fadeUp 0.3s ease both; }
+
+  /* CHECKLIST PAGE */
+  .page-header { margin-bottom: 28px; }
+  .page-date { font-size: 9px; letter-spacing: 4px; color: #222; margin-bottom: 6px; }
+  .page-title-row { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 14px; }
+  .page-title { font-size: 28px; font-weight: 900; letter-spacing: -1px; line-height: 1; }
+  .pct-display { text-align: right; }
+  .pct-num { font-size: 34px; font-weight: 900; line-height: 1; color: var(--gold); transition: color 0.4s; }
+  .pct-sub { font-size: 9px; color: var(--muted); letter-spacing: 2px; margin-top: 2px; }
+  .master-bar { height: 3px; background: var(--dim); border-radius: 2px; overflow: hidden; }
+  .master-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--gold), var(--red)); transition: width 0.4s ease; }
+  .master-fill.complete { background: var(--green); }
+
+  /* SECTIONS */
+  .section { margin-bottom: 24px; }
+  .sec-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--dim); }
+  .sec-label { font-size: 9px; letter-spacing: 4px; color: #2a2a2a; text-transform: uppercase; transition: color 0.3s; }
+  .sec-label.done { color: inherit; }
+  .sec-count { font-size: 9px; letter-spacing: 1px; color: #222; transition: color 0.3s; }
+  .items { display: flex; flex-direction: column; gap: 2px; }
+  .item-btn { width: 100%; display: flex; align-items: center; gap: 11px; padding: 11px 12px; background: transparent; border: 1px solid var(--dim); border-left: 2px solid var(--dim); border-radius: 3px; cursor: pointer; transition: all 0.2s; font-family: inherit; text-align: left; }
+  .item-btn.checked { border-left-color: inherit; }
+  .checkbox { width: 15px; height: 15px; border-radius: 2px; border: 1.5px solid #252525; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 9px; font-weight: 900; color: #000; transition: all 0.2s; }
+  .item-label { font-size: 12px; color: #888; line-height: 1.4; letter-spacing: 0.3px; transition: all 0.2s; }
+  .item-label.checked { color: #2a2a2a; text-decoration: line-through; text-decoration-color: #1e1e1e; }
+
+  /* COMPLETE BANNER */
+  .complete-banner { margin-top: 10px; padding: 16px; background: var(--surface); border: 1px solid #1a3a1a; border-radius: 4px; text-align: center; }
+  .complete-banner .title { font-size: 14px; font-weight: 900; color: var(--green); letter-spacing: 3px; }
+  .complete-banner .sub { font-size: 9px; color: #1e3a1e; margin-top: 4px; letter-spacing: 2px; }
+  .remaining-banner { margin-top: 10px; padding: 16px; background: var(--surface); border: 1px solid var(--dim); border-radius: 4px; text-align: center; }
+  .remaining-banner .title { font-size: 12px; font-weight: 700; color: #222; letter-spacing: 2px; }
+  .remaining-banner .sub { font-size: 9px; color: #161616; margin-top: 4px; letter-spacing: 2px; }
+
+  /* MEDIA PAGE */
+  .media-section { margin-bottom: 0; }
+  .m-sec-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .m-sec-label { font-size: 9px; letter-spacing: 4px; color: #444; text-transform: uppercase; }
+  .m-sec-sub { font-size: 9px; letter-spacing: 2px; color: #1e1e1e; margin-top: 2px; text-transform: uppercase; }
+  .m-count { font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+  .prog-dots { display: flex; gap: 6px; margin-bottom: 18px; }
+  .prog-dot { flex: 1; height: 4px; border-radius: 2px; background: var(--dim); transition: background 0.3s; }
+  .video-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+  .video-item { display: flex; align-items: center; gap: 10px; padding: 11px 12px; background: var(--surface); border: 1px solid var(--dim); border-left: 3px solid; border-radius: 3px; }
+  .video-num { font-size: 9px; color: var(--muted); min-width: 12px; }
+  .video-info { flex: 1; min-width: 0; }
+  .video-title { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #bbb; }
+  .video-cat { font-size: 9px; margin-top: 3px; letter-spacing: 2px; text-transform: uppercase; }
+  .video-remove { background: none; border: none; cursor: pointer; color: #252525; font-size: 18px; line-height: 1; padding: 2px 4px; font-family: inherit; transition: color 0.15s; }
+  .video-remove:active { color: var(--red); }
+  .empty-slot { padding: 11px 12px; border: 1px dashed var(--dim); border-radius: 3px; font-size: 10px; color: #1c1c1c; letter-spacing: 2px; }
+  .add-btn { width: 100%; padding: 11px; background: #071215; border: 1px solid #003a47; border-radius: 3px; color: var(--cyan); font-size: 10px; letter-spacing: 3px; cursor: pointer; font-family: inherit; text-transform: uppercase; transition: all 0.2s; }
+  .add-btn.full { background: #0c0808; border-color: #1f0808; color: #3a1010; cursor: not-allowed; }
+  .form-wrap { padding: 14px; background: #0b0b0b; border: 1px solid var(--dim); border-radius: 3px; }
+  .form-input { width: 100%; background: none; border: none; border-bottom: 1px solid #222; color: var(--text); font-size: 13px; padding: 6px 0; margin-bottom: 12px; font-family: inherit; outline: none; }
+  .cat-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cat-btn { padding: 4px 10px; font-size: 9px; letter-spacing: 1px; background: transparent; border-radius: 2px; cursor: pointer; font-family: inherit; text-transform: uppercase; transition: all 0.15s; }
+  .form-actions { display: flex; gap: 8px; }
+  .log-btn { flex: 1; padding: 9px; background: var(--cyan); border: none; color: #000; font-weight: 700; font-size: 10px; letter-spacing: 3px; cursor: pointer; font-family: inherit; text-transform: uppercase; border-radius: 2px; }
+  .cancel-btn { padding: 9px 14px; background: none; border: 1px solid var(--dim); color: #444; font-size: 10px; cursor: pointer; font-family: inherit; border-radius: 2px; }
+  .divider { height: 1px; background: var(--dim); margin: 24px 0; }
+  .podcast-btn { width: 100%; padding: 16px 14px; background: var(--surface); border: 1px solid var(--dim); border-left: 3px solid var(--dim); border-radius: 3px; cursor: pointer; display: flex; align-items: center; gap: 14px; transition: all 0.3s; font-family: inherit; }
+  .podcast-btn.done { background: #081208; border-color: #1a3a1a; border-left-color: var(--green); }
+  .pod-circle { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #2a2a2a; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.3s; }
+  .pod-circle.done { border-color: var(--green); }
+  .pod-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .pod-text { text-align: left; }
+  .pod-main { font-size: 12px; font-weight: 700; color: #666; letter-spacing: 1px; font-family: inherit; }
+  .pod-main.done { color: var(--green); }
+  .pod-sub { font-size: 9px; color: #252525; margin-top: 3px; letter-spacing: 2px; font-family: inherit; }
+  .shorts-ban { padding: 14px 16px; background: #0e0606; border: 1px solid #1f0808; border-left: 3px solid var(--red); border-radius: 3px; }
+  .shorts-title { font-size: 13px; font-weight: 900; color: var(--red); letter-spacing: 2px; margin-bottom: 6px; }
+  .shorts-lines { font-size: 9px; color: #2a1010; line-height: 2; letter-spacing: 1px; }
+  .media-summary { margin-top: 28px; padding: 16px; background: var(--surface); border: 1px solid var(--dim); border-radius: 4px; }
+  .sum-label { font-size: 9px; letter-spacing: 3px; color: #222; text-transform: uppercase; margin-bottom: 10px; }
+  .sum-row { display: flex; gap: 20px; }
+  .sum-item { }
+  .sum-num { font-size: 24px; font-weight: 900; line-height: 1; }
+  .sum-sub { font-size: 8px; letter-spacing: 2px; color: #2a2a2a; margin-top: 2px; text-transform: uppercase; }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes shake { 0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)} }
+  .shake { animation: shake 0.5s ease; }
+
+  /* CELEBRATE */
+  #celebrate { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.88); align-items: center; justify-content: center; flex-direction: column; }
+  #celebrate.show { display: flex; animation: fadeUp 0.3s ease; }
+</style>
+</head>
+<body>
+
+<div class="top-bar"></div>
+
+<!-- CELEBRATE -->
+<div id="celebrate">
+  <div style="font-size:48px;margin-bottom:12px">⚡</div>
+  <div style="font-size:20px;font-weight:900;letter-spacing:3px;color:#ffd700">MISSION COMPLETE</div>
+  <div style="font-size:10px;color:#444;margin-top:8px;letter-spacing:4px">อาจารย์ภูมิใจในมึง</div>
+</div>
+
+<!-- PAGE: CHECKLIST -->
+<div class="page active" id="page-check">
+  <div class="page-header">
+    <div class="page-date" id="check-date"></div>
+    <div class="page-title-row">
+      <div class="page-title">DAY<br><span id="title-color">CHECKLIST</span></div>
+      <div class="pct-display">
+        <div class="pct-num" id="pct-num">0%</div>
+        <div class="pct-sub" id="pct-sub">0/20 DONE</div>
+      </div>
+    </div>
+    <div class="master-bar"><div class="master-fill" id="master-fill" style="width:0%"></div></div>
+  </div>
+  <div id="check-sections"></div>
+  <div id="check-bottom"></div>
+</div>
+
+<!-- PAGE: MEDIA -->
+<div class="page" id="page-media">
+  <div class="page-header">
+    <div class="page-date" id="media-date"></div>
+    <div class="page-title-row">
+      <div class="page-title">MEDIA<br><span style="color:#00e5ff">BUDGET</span></div>
+      <div style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">
+        <div id="vid-pill" style="font-size:9px;letter-spacing:2px;color:#00e5ff;border:1px solid #00e5ff;padding:3px 10px;border-radius:20px">VID 0/3</div>
+        <div id="pod-pill" style="font-size:9px;letter-spacing:2px;color:#333;border:1px solid #1e1e1e;padding:3px 10px;border-radius:20px">POD 0/1</div>
+        <div style="font-size:9px;letter-spacing:2px;color:#ff4d4d;border:1px solid #2a1010;padding:3px 10px;border-radius:20px">SHORTS ✕</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Videos -->
+  <div class="media-section">
+    <div class="m-sec-header">
+      <div>
+        <div class="m-sec-label">VIDEOS</div>
+        <div class="m-sec-sub">Goal-related only · 3 max</div>
+      </div>
+      <div class="m-count" id="vid-count" style="color:#00e5ff">0/3</div>
+    </div>
+    <div class="prog-dots" id="prog-dots">
+      <div class="prog-dot" id="dot0"></div>
+      <div class="prog-dot" id="dot1"></div>
+      <div class="prog-dot" id="dot2"></div>
+    </div>
+    <div class="video-list" id="video-list"></div>
+    <div id="video-add-area"></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Podcast -->
+  <div class="media-section" style="margin-bottom:0">
+    <div class="m-sec-header" style="margin-bottom:12px">
+      <div>
+        <div class="m-sec-label">PODCAST</div>
+        <div class="m-sec-sub">1 max · goal-related</div>
+      </div>
+    </div>
+    <button class="podcast-btn" id="pod-btn" onclick="togglePodcast()">
+      <div class="pod-circle" id="pod-circle"><div class="pod-dot" style="display:none" id="pod-dot"></div></div>
+      <div class="pod-text">
+        <div class="pod-main" id="pod-main">TAP TO LOG PODCAST</div>
+        <div class="pod-sub">ENGINEERING · MMA · BUSINESS</div>
+      </div>
+    </button>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Shorts ban -->
+  <div class="media-section" style="margin-bottom:0">
+    <div class="m-sec-header" style="margin-bottom:12px">
+      <div class="m-sec-label">SHORTS / REELS / TIKTOK</div>
+    </div>
+    <div class="shorts-ban">
+      <div class="shorts-title">0 PER DAY. ALWAYS.</div>
+      <div class="shorts-lines">SHORTS = DOPAMINE TRAP<br>REELS = TIME THEFT<br>TIKTOK = BRAIN ROT<br>NOT NEGOTIABLE.</div>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div class="media-summary">
+    <div class="sum-label">Today's Summary</div>
+    <div class="sum-row">
+      <div class="sum-item">
+        <div class="sum-num" id="sum-vid" style="color:#00e5ff">0/3</div>
+        <div class="sum-sub">VIDEOS</div>
+      </div>
+      <div class="sum-item">
+        <div class="sum-num" id="sum-pod" style="color:#333">0/1</div>
+        <div class="sum-sub">PODCAST</div>
+      </div>
+      <div class="sum-item">
+        <div class="sum-num" style="color:#ff4d4d">0</div>
+        <div class="sum-sub">SHORTS</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn active" id="nav-check" onclick="switchTab('check')">
+    <span class="nav-icon">✓</span>
+    <span class="nav-label">CHECKLIST</span>
+  </button>
+  <button class="nav-btn" id="nav-media" onclick="switchTab('media')">
+    <span class="nav-icon">📱</span>
+    <span class="nav-label">MEDIA</span>
+  </button>
+</nav>
+
+<script>
+// ── DATA ──────────────────────────────────────────────
+const SECTIONS = [
+  { id:"morning", label:"MORNING RITUAL", color:"#ffd700", items:[
+    {id:"wake", label:"ตื่น 5:00 AM"},
+    {id:"supps_am", label:"Supplements เช้า (Creatine, Fish Oil, Zinc, Vit)"},
+    {id:"hydrate", label:"ดื่มน้ำ ≥ 500ml ก่อนออก"},
+  ]},
+  { id:"training", label:"TRAINING", color:"#ff4d4d", items:[
+    {id:"gym", label:"Gym session (ตาม split วันนี้)"},
+    {id:"run", label:"วิ่ง 5–10 km"},
+    {id:"mma", label:"Fight session (MMA / BJJ)"},
+    {id:"stretch", label:"Stretch / Cool down หลัง train"},
+  ]},
+  { id:"study", label:"STUDY", color:"#00e5ff", items:[
+    {id:"calc", label:"Calculus (MIT 18.01 / Simmons)"},
+    {id:"physics", label:"Physics / Engineering content"},
+    {id:"notes", label:"จด notes / ทบทวนวันนี้"},
+    {id:"python", label:"Python practice (ถ้ามีในแผน)"},
+  ]},
+  { id:"habits", label:"DAILY HABITS", color:"#4cff6e", items:[
+    {id:"supps_pm", label:"Supplements กลางคืน (Mg, UMP, Zinc)"},
+    {id:"protein", label:"Protein ครบตามเป้า (≥ BW × 2g)"},
+    {id:"no_junk", label:"ไม่กินขยะ / ไม่กินเกินแผน"},
+    {id:"read", label:"อ่านหนังสือ / paper ≥ 15 นาที"},
+    {id:"sleep", label:"นอน ≤ 22:30"},
+  ]},
+  { id:"media", label:"MEDIA DISCIPLINE", color:"#ff8c42", items:[
+    {id:"vid_limit", label:"ดู video ≤ 3 คลิป (goal เท่านั้น)"},
+    {id:"pod_limit", label:"Podcast ≤ 1 episode"},
+    {id:"no_shorts", label:"ไม่ดู Shorts / Reels / TikTok"},
+    {id:"no_scroll", label:"ไม่ scroll feed เกิน 10 นาที"},
+  ]},
+];
+const CATS = ["Engineering","MMA / Fitness","Business"];
+const CAT_COLOR = {"Engineering":"#00e5ff","MMA / Fitness":"#ff4d4d","Business":"#ffd700"};
+const MAX_VID = 3;
+
+const getToday = () => new Date().toISOString().split("T")[0];
+
+// ── STATE ─────────────────────────────────────────────
+let checked = {};
+let videos = [];
+let podcastDone = false;
+let showForm = false;
+let formTitle = "";
+let formCat = CATS[0];
+
+// ── STORAGE ───────────────────────────────────────────
+function loadAll() {
+  try {
+    const raw = localStorage.getItem("daily_ops_v1");
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d.date !== getToday()) return;
+    checked = d.checked || {};
+    videos = d.videos || [];
+    podcastDone = d.podcastDone || false;
+  } catch(_) {}
+}
+function saveAll() {
+  try {
+    localStorage.setItem("daily_ops_v1", JSON.stringify({
+      date: getToday(), checked, videos, podcastDone
+    }));
+  } catch(_) {}
+}
+
+// ── TAB ───────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  document.getElementById('nav-' + tab).classList.add('active');
+}
+
+// ── CHECKLIST ─────────────────────────────────────────
+function renderChecklist() {
+  const allItems = SECTIONS.flatMap(s => s.items);
+  const total = allItems.length;
+  const done = allItems.filter(i => checked[i.id]).length;
+  const pct = Math.round((done / total) * 100);
+  const allDone = done === total;
+
+  document.getElementById('check-date').textContent =
+    new Date().toLocaleDateString('th-TH', {weekday:'long',day:'numeric',month:'long'}).toUpperCase();
+  document.getElementById('pct-num').textContent = pct + '%';
+  document.getElementById('pct-num').style.color = allDone ? '#4cff6e' : '#ffd700';
+  document.getElementById('pct-sub').textContent = done + '/' + total + ' DONE';
+  document.getElementById('title-color').style.color = allDone ? '#4cff6e' : '#ffd700';
+  const fill = document.getElementById('master-fill');
+  fill.style.width = pct + '%';
+  fill.className = 'master-fill' + (allDone ? ' complete' : '');
+
+  const container = document.getElementById('check-sections');
+  container.innerHTML = '';
+  SECTIONS.forEach(sec => {
+    const secDone = sec.items.filter(i => checked[i.id]).length;
+    const full = secDone === sec.items.length;
+    const div = document.createElement('div');
+    div.className = 'section';
+    div.innerHTML = `
+      <div class="sec-header">
+        <div class="sec-label${full?' done':''}" style="${full?'color:'+sec.color:''}">${full?'✓ ':''}${sec.label}</div>
+        <div class="sec-count" style="${full?'color:'+sec.color:''}">${secDone}/${sec.items.length}</div>
+      </div>
+      <div class="items">${sec.items.map(item => {
+        const on = !!checked[item.id];
+        return `<button class="item-btn${on?' checked':''}" style="${on?'background:'+sec.color+'10;border-left-color:'+sec.color:''}" onclick="toggleCheck('${item.id}')">
+          <div class="checkbox" style="${on?'background:'+sec.color+';border-color:'+sec.color:''}">${on?'✓':''}</div>
+          <span class="item-label${on?' checked':''}">${item.label}</span>
+        </button>`;
+      }).join('')}</div>`;
+    container.appendChild(div);
+  });
+
+  const bottom = document.getElementById('check-bottom');
+  if (allDone) {
+    bottom.innerHTML = `<div class="complete-banner"><div class="title">MISSION COMPLETE ⚡</div><div class="sub">อาจารย์ภูมิใจในมึง — พักได้</div></div>`;
+  } else {
+    bottom.innerHTML = `<div class="remaining-banner"><div class="title">${total-done} TASKS REMAINING</div><div class="sub">ยังไม่จบ — กลับไปทำต่อ</div></div>`;
+  }
+}
+
+let wasAllDone = false;
+function toggleCheck(id) {
+  checked[id] = !checked[id];
+  saveAll();
+  const allItems = SECTIONS.flatMap(s => s.items);
+  const done = allItems.filter(i => checked[i.id]).length;
+  const allDone = done === allItems.length;
+  if (allDone && !wasAllDone) {
+    wasAllDone = true;
+    const cel = document.getElementById('celebrate');
+    cel.classList.add('show');
+    setTimeout(() => cel.classList.remove('show'), 2500);
+  }
+  if (!allDone) wasAllDone = false;
+  renderChecklist();
+}
+
+// ── MEDIA ─────────────────────────────────────────────
+function renderMedia() {
+  const vcount = videos.length;
+  const full = vcount >= MAX_VID;
+
+  document.getElementById('media-date').textContent =
+    new Date().toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
+
+  // Pills
+  document.getElementById('vid-pill').textContent = 'VID ' + vcount + '/3';
+  document.getElementById('vid-pill').style.color = full ? '#ff4d4d' : '#00e5ff';
+  document.getElementById('vid-pill').style.borderColor = full ? '#ff4d4d' : '#00e5ff';
+  document.getElementById('pod-pill').textContent = 'POD ' + (podcastDone?'1':'0') + '/1';
+  document.getElementById('pod-pill').style.color = podcastDone ? '#4cff6e' : '#333';
+  document.getElementById('pod-pill').style.borderColor = podcastDone ? '#4cff6e' : '#1e1e1e';
+
+  // Count
+  document.getElementById('vid-count').textContent = vcount + '/3';
+  document.getElementById('vid-count').style.color = full ? '#ff4d4d' : '#00e5ff';
+
+  // Dots
+  for (let i=0;i<3;i++) {
+    const dot = document.getElementById('dot'+i);
+    dot.style.background = i < vcount ? (full?'#ff4d4d':'#00e5ff') : '#161616';
+  }
+
+  // Video list
+  const list = document.getElementById('video-list');
+  list.innerHTML = '';
+  videos.forEach((v,idx) => {
+    const div = document.createElement('div');
+    div.className = 'video-item';
+    div.style.borderLeftColor = CAT_COLOR[v.cat];
+    div.innerHTML = `
+      <div class="video-num">${idx+1}</div>
+      <div class="video-info">
+        <div class="video-title">${v.title}</div>
+        <div class="video-cat" style="color:${CAT_COLOR[v.cat]}">${v.cat}</div>
+      </div>
+      <button class="video-remove" onclick="removeVideo(${v.id})">×</button>`;
+    list.appendChild(div);
+  });
+  // Empty slots
+  for (let i=vcount;i<MAX_VID;i++) {
+    const div = document.createElement('div');
+    div.className = 'empty-slot';
+    div.textContent = '— OPEN SLOT';
+    list.appendChild(div);
+  }
+
+  // Add area
+  const area = document.getElementById('video-add-area');
+  if (showForm) {
+    area.innerHTML = `
+      <div class="form-wrap">
+        <input class="form-input" id="vid-title-input" placeholder="Video title..." value="${formTitle}" oninput="formTitle=this.value" onkeydown="if(event.key==='Enter')addVideo()"/>
+        <div class="cat-btns">${CATS.map(c=>`<button class="cat-btn" onclick="setFormCat('${c}')" style="border:1px solid ${CAT_COLOR[c]}55;color:${formCat===c?'#000':CAT_COLOR[c]};background:${formCat===c?CAT_COLOR[c]:'transparent'}">${c.split(' / ')[0]}</button>`).join('')}</div>
+        <div class="form-actions">
+          <button class="log-btn" onclick="addVideo()">LOG IT</button>
+          <button class="cancel-btn" onclick="cancelForm()">✕</button>
+        </div>
+      </div>`;
+    setTimeout(() => { const el = document.getElementById('vid-title-input'); if(el) el.focus(); }, 50);
+  } else {
+    area.innerHTML = `<button class="add-btn${full?' full':''}" onclick="openForm()" id="add-vid-btn">${full?'LIMIT REACHED':'+ LOG VIDEO'}</button>`;
+  }
+
+  // Podcast
+  const btn = document.getElementById('pod-btn');
+  const circle = document.getElementById('pod-circle');
+  const dot = document.getElementById('pod-dot');
+  const main = document.getElementById('pod-main');
+  if (podcastDone) {
+    btn.classList.add('done');
+    circle.classList.add('done');
+    dot.style.display = 'block';
+    main.textContent = 'DONE FOR TODAY';
+    main.classList.add('done');
+  } else {
+    btn.classList.remove('done');
+    circle.classList.remove('done');
+    dot.style.display = 'none';
+    main.textContent = 'TAP TO LOG PODCAST';
+    main.classList.remove('done');
+  }
+
+  // Summary
+  document.getElementById('sum-vid').textContent = vcount + '/3';
+  document.getElementById('sum-vid').style.color = full ? '#ff4d4d' : '#00e5ff';
+  document.getElementById('sum-pod').textContent = (podcastDone?'1':'0') + '/1';
+  document.getElementById('sum-pod').style.color = podcastDone ? '#4cff6e' : '#333';
+}
+
+function openForm() {
+  if (videos.length >= MAX_VID) {
+    const btn = document.getElementById('add-vid-btn');
+    if (btn) { btn.classList.add('shake'); setTimeout(()=>btn.classList.remove('shake'),600); }
+    return;
+  }
+  showForm = true;
+  renderMedia();
+}
+function cancelForm() { showForm = false; formTitle = ""; renderMedia(); }
+function setFormCat(c) { formCat = c; renderMedia(); }
+function addVideo() {
+  if (!formTitle.trim()) return;
+  if (videos.length >= MAX_VID) return;
+  videos.push({ id: Date.now(), title: formTitle.trim(), cat: formCat });
+  showForm = false; formTitle = "";
+  saveAll(); renderMedia();
+}
+function removeVideo(id) {
+  videos = videos.filter(v => v.id !== id);
+  saveAll(); renderMedia();
+}
+function togglePodcast() {
+  podcastDone = !podcastDone;
+  saveAll(); renderMedia();
+}
+
+// ── INIT ──────────────────────────────────────────────
+loadAll();
+renderChecklist();
+renderMedia();
+</script>
+</body>
+</html>
